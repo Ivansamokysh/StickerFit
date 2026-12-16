@@ -4,6 +4,13 @@ CREATE TABLE skins (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   weapon TEXT NOT NULL,
+  category TEXT NOT NULL,
+  rarity TEXT NOT NULL,
+  rarity_color TEXT NOT NULL,
+  phase TEXT,
+  wears TEXT NOT NULL CHECK (json_valid(wears)),
+  stattrak INTEGER NOT NULL CHECK (stattrak IN (0, 1)),
+  souvenir INTEGER NOT NULL CHECK (souvenir IN (0, 1)),
   image_url TEXT NOT NULL
 ) STRICT;
 

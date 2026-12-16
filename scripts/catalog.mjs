@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 const project = fileURLToPath(new URL('..', import.meta.url));
 const databasePath = join(project, 'data/catalog.sqlite');
 const browserCatalog = join(project, 'crafts.js');
+const browserSkins = join(project, 'data/skins.js');
 const api = 'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en';
 const themes = new Set(['lime', 'violet', 'orange', 'blue', 'pink', 'gold']);
 
@@ -25,21 +26,31 @@ function findItem(items, id) {
 }
 
 function fillDatabase(database, selection, skinItems, stickerItems) {
-  const skinById = new Map(skinItems.map((item) => [item.id, item]));
   const stickerById = new Map(stickerItems.map((item) => [item.id, item]));
-  const insertSkin = database.prepare('INSERT OR IGNORE INTO skins VALUES (?, ?, ?, ?)');
+  const insertSkin = database.prepare(`
+    INSERT INTO skins (id, name, weapon, category, rarity, rarity_color, phase, wears, stattrak, souvenir, image_url)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
   const insertSticker = database.prepare('INSERT OR IGNORE INTO stickers VALUES (?, ?, ?)');
   const insertCraft = database.prepare('INSERT INTO crafts VALUES (?, ?, ?, ?, ?)');
   const insertLink = database.prepare('INSERT INTO craft_stickers VALUES (?, ?, ?, ?)');
 
   database.exec('BEGIN');
   try {
+    if (!skinItems.length) throw new Error('The CS2 skin catalog is empty');
+    for (const skin of skinItems) {
+      if (new URL(skin.image).protocol !== 'https:') throw new Error(`Invalid skin image URL: ${skin.id}`);
+      insertSkin.run(
+        skin.id, skin.name, skin.weapon.name, skin.category.name,
+        skin.rarity.name, skin.rarity.color, skin.phase ?? null,
+        JSON.stringify(skin.wears?.map((wear) => wear.name) ?? []),
+        Number(Boolean(skin.stattrak)), Number(Boolean(skin.souvenir)), skin.image,
+      );
+    }
     selection.forEach((craft, position) => {
       if (!/^[a-z0-9-]+$/.test(craft.id) || !craft.name || !themes.has(craft.theme)) {
         throw new Error(`Invalid craft: ${craft.id}`);
       }
-      const skin = findItem(skinById, craft.skinId);
-      insertSkin.run(skin.id, skin.name, skin.weapon.name, skin.image);
       insertCraft.run(craft.id, craft.name, craft.theme, craft.skinId, position);
 
       craft.stickers.forEach(({ id, amount }, stickerPosition) => {
@@ -81,6 +92,20 @@ function createBrowserCatalog(database) {
   return `// Generated from data/catalog.sqlite by scripts/catalog.mjs.\nconst crafts = ${JSON.stringify(crafts, null, 2)};\n`;
 }
 
+function createSkinCatalog(database) {
+  const skins = database.prepare(`
+    SELECT id, name, weapon, category, rarity, rarity_color AS color, phase, wears, stattrak, souvenir, image_url AS image
+    FROM skins ORDER BY name COLLATE NOCASE, phase, id
+  `).all();
+  const records = skins.map(({ wears, stattrak, souvenir, ...skin }) => JSON.stringify({
+    ...skin,
+    wears: JSON.parse(wears),
+    stattrak: Boolean(stattrak),
+    souvenir: Boolean(souvenir),
+  }));
+  return `// Generated from data/catalog.sqlite by scripts/catalog.mjs.\nconst skinCatalog = [\n${records.join(',\n')}\n];\n`;
+}
+
 export async function buildCatalog(mode, files = []) {
   if ((mode !== 'refresh' && mode !== 'export') || (mode === 'refresh' ? ![0, 2].includes(files.length) : files.length)) {
     throw new Error('Usage: node scripts/catalog.mjs export | refresh [skins.json stickers.json]');
@@ -90,6 +115,7 @@ export async function buildCatalog(mode, files = []) {
   try {
     const newDatabase = join(scratch, 'catalog.sqlite');
     const newCatalog = join(scratch, 'crafts.js');
+    const newSkins = join(scratch, 'skins.js');
     const database = new DatabaseSync(mode === 'refresh' ? newDatabase : databasePath, { readOnly: mode === 'export' });
     try {
       if (mode === 'refresh') {
@@ -102,12 +128,16 @@ export async function buildCatalog(mode, files = []) {
         database.exec(schema);
         fillDatabase(database, JSON.parse(selection), skinItems, stickerItems);
       }
-      await writeFile(newCatalog, createBrowserCatalog(database), 'utf8');
+      await Promise.all([
+        writeFile(newCatalog, createBrowserCatalog(database), 'utf8'),
+        writeFile(newSkins, createSkinCatalog(database), 'utf8'),
+      ]);
     } finally {
       database.close();
     }
     if (mode === 'refresh') await rename(newDatabase, databasePath);
     await rename(newCatalog, browserCatalog);
+    await rename(newSkins, browserSkins);
   } finally {
     await rm(scratch, { recursive: true });
   }

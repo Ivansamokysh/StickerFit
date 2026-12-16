@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101111">
+  <meta name="description" content="Каталог раскрасок оружия, ножей и перчаток Counter-Strike 2.">
+  <title>Скины CS2 — StickerFit</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./data/skins.js" defer></script>
+  <script src="./skin-browser.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner skin-topbar">
+      <a class="brand" href="./index.html" aria-label="StickerFit, на главную">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span>Sticker<span class="accent">Fit</span></span>
+      </a>
+      <nav aria-label="Навигация">
+        <a href="./index.html#catalog">Крафты</a>
+        <a href="./skins.html" aria-current="page">Скины</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell skins-page">
+    <h1>Скины CS2</h1>
+    <p class="skins-intro">Раскраски оружия, ножи и перчатки</p>
+
+    <div class="skin-filters">
+      <label for="skin-search">Поиск
+        <input id="skin-search" type="search" placeholder="Например, AK-47 Redline" autocomplete="off">
+      </label>
+      <label for="skin-category">Категория
+        <select id="skin-category"><option value="">Все категории</option></select>
+      </label>
+      <label for="skin-weapon">Модель
+        <select id="skin-weapon"><option value="">Все модели</option></select>
+      </label>
+    </div>
+
+    <p class="result-count skins-count" id="skin-result-count" role="status" tabindex="-1"></p>
+    <noscript><p class="empty-state">Включи JavaScript, чтобы посмотреть каталог.</p></noscript>
+    <div class="skins-grid" id="skin-grid"></div>
+
+    <nav class="skin-pagination" id="skin-pagination" aria-label="Страницы каталога" hidden>
+      <button class="outline-button" id="skin-prev" type="button">← Назад</button>
+      <span id="skin-page-number"></span>
+      <button class="outline-button" id="skin-next" type="button">Далее →</button>
+    </nav>
+  </main>
+
+  <footer class="shell footer">
+    <span>StickerFit</span>
+    <span>Данные о предметах <a href="https://github.com/ByMykel/CSGO-API">ByMykel / CSGO-API</a></span>
+  </footer>
+
+  <dialog class="modal skin-modal" id="skin-dialog" aria-labelledby="skin-dialog-title">
+    <form method="dialog"><button class="dialog-close" type="submit" aria-label="Закрыть">×</button></form>
+    <div id="skin-detail"></div>
+  </dialog>
+</body>
+</html>
