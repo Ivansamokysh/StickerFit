@@ -1,0 +1,62 @@
+[
+  {
+    "id": "acid-signal",
+    "name": "Acid Signal",
+    "theme": "lime",
+    "skinId": "skin-1a5e885d9d28",
+    "stickers": [
+      { "id": "sticker-4862", "amount": 3 },
+      { "id": "sticker-5920", "amount": 1 }
+    ]
+  },
+  {
+    "id": "violet-drift",
+    "name": "Violet Drift",
+    "theme": "violet",
+    "skinId": "skin-7b3af96bd1e4",
+    "stickers": [
+      { "id": "sticker-4951", "amount": 2 },
+      { "id": "sticker-5941", "amount": 1 }
+    ]
+  },
+  {
+    "id": "ember-trace",
+    "name": "Ember Trace",
+    "theme": "orange",
+    "skinId": "skin-db4de1c248fa",
+    "stickers": [
+      { "id": "sticker-7885", "amount": 3 },
+      { "id": "sticker-7904", "amount": 2 }
+    ]
+  },
+  {
+    "id": "blue-static",
+    "name": "Blue Static",
+    "theme": "blue",
+    "skinId": "skin-d2ff95e10b1f",
+    "stickers": [
+      { "id": "sticker-6602", "amount": 2 },
+      { "id": "sticker-5935", "amount": 1 }
+    ]
+  },
+  {
+    "id": "rose-echo",
+    "name": "Rose Echo",
+    "theme": "pink",
+    "skinId": "skin-74e670c4b279",
+    "stickers": [
+      { "id": "sticker-4872", "amount": 2 },
+      { "id": "sticker-4822", "amount": 2 }
+    ]
+  },
+  {
+    "id": "gold-arc",
+    "name": "Gold Arc",
+    "theme": "gold",
+    "skinId": "skin-02db706d8db0",
+    "stickers": [
+      { "id": "sticker-37", "amount": 1 },
+      { "id": "sticker-4512", "amount": 1 }
+    ]
+  }
+]

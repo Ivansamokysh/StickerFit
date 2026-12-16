@@ -9,9 +9,10 @@ const craftDialog = document.querySelector('#craft-dialog');
 const craftDetail = document.querySelector('#craft-detail');
 const aboutDialog = document.querySelector('#about-dialog');
 const storageKey = 'stickerfit-favorites-v1';
-const money = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'USD' });
 const countFormat = new Intl.PluralRules('ru');
 const countLabels = { one: 'крафт', few: 'крафта', many: 'крафтов', other: 'крафта' };
+const nameSort = new Intl.Collator('en');
+const htmlCharacters = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 let selectedWeapon = '';
 let onlySaved = false;
@@ -26,8 +27,8 @@ try {
   // Favorites still work for the current visit if browser storage is unavailable.
 }
 
-function totalPrice(craft) {
-  return craft.skinPrice + craft.stickers.reduce((sum, sticker) => sum + sticker.price * sticker.amount, 0);
+function escapeHtml(text) {
+  return text.replace(/[&<>"']/g, (character) => htmlCharacters[character]);
 }
 
 function stickerCount(craft) {
@@ -35,11 +36,19 @@ function stickerCount(craft) {
 }
 
 function craftArtwork(craft) {
-  const marks = craft.stickers.flatMap((sticker) => Array(sticker.amount).fill(sticker.mark));
   return `<div class="craft-art theme-${craft.theme}" aria-hidden="true">
-    <div class="art-type">${craft.weapon}</div>
-    <div class="art-stickers">${marks.map((mark) => `<span>${mark}</span>`).join('')}</div>
+    <div class="skin-preview">
+      <span class="image-fallback">${escapeHtml(craft.skin.weapon)}</span>
+      <img class="skin-image item-image" src="${escapeHtml(craft.skin.image)}" alt="" decoding="async" referrerpolicy="no-referrer">
+    </div>
   </div>`;
+}
+
+function stickerThumbnail(sticker) {
+  return `<span class="sticker-preview" aria-hidden="true">
+    <span class="image-fallback">✦</span>
+    <img class="item-image" src="${escapeHtml(sticker.image)}" alt="" decoding="async" referrerpolicy="no-referrer">
+  </span>`;
 }
 
 function updateFavoriteButton(button, craft) {
@@ -77,11 +86,11 @@ function toggleFavorite(craft) {
 
 function renderCatalog() {
   const visible = crafts.filter((craft) =>
-    (!selectedWeapon || craft.weapon === selectedWeapon) && (!onlySaved || saved.has(craft.id)),
+    (!selectedWeapon || craft.skin.weapon === selectedWeapon) && (!onlySaved || saved.has(craft.id)),
   );
 
-  if (sort.value === 'price-asc') visible.sort((a, b) => totalPrice(a) - totalPrice(b));
-  if (sort.value === 'price-desc') visible.sort((a, b) => totalPrice(b) - totalPrice(a));
+  if (sort.value === 'name') visible.sort((a, b) => nameSort.compare(a.name, b.name));
+  if (sort.value === 'sticker-count') visible.sort((a, b) => stickerCount(b) - stickerCount(a));
 
   for (const filter of filters.querySelectorAll('button')) {
     filter.setAttribute('aria-pressed', String(filter.dataset.weapon === selectedWeapon));
@@ -98,10 +107,13 @@ function renderCatalog() {
       ${craftArtwork(craft)}
       <button class="favorite-button card-favorite" type="button" data-save="${craft.id}"><span aria-hidden="true"></span></button>
       <div class="card-body">
-        <p class="skin-name">${craft.weapon} · ${craft.skin}</p>
-        <h3>${craft.name}</h3>
-        <div class="card-meta"><span>Наклеек <b>${stickerCount(craft)}</b></span><strong>${money.format(totalPrice(craft))}</strong></div>
-        <button class="card-open" type="button" data-open="${craft.id}" aria-label="Открыть крафт ${craft.name}">Состав крафта <span aria-hidden="true">↗</span></button>
+        <p class="skin-name">${escapeHtml(craft.skin.name)}</p>
+        <h3>${escapeHtml(craft.name)}</h3>
+        <div class="card-meta">
+          <div class="sticker-strip" aria-hidden="true">${craft.stickers.map(stickerThumbnail).join('')}</div>
+          <span>Наклеек <b>${stickerCount(craft)}</b></span>
+        </div>
+        <button class="card-open" type="button" data-open="${craft.id}" aria-label="Открыть крафт ${escapeHtml(craft.name)}">Состав крафта <span aria-hidden="true">↗</span></button>
       </div>
     </article>`).join('');
 
@@ -112,16 +124,14 @@ function openCraft(craft) {
   craftDetail.innerHTML = `
     ${craftArtwork(craft)}
     <div class="detail-body">
-      <p class="skin-name">${craft.weapon} · ${craft.skin}</p>
-      <h2 id="craft-dialog-title">${craft.name}</h2>
-      <dl class="breakdown">
-        <div><dt>Скин</dt><dd>${money.format(craft.skinPrice)}</dd></div>
-        ${craft.stickers.map((sticker) => `<div>
-          <dt><span class="sticker-mark" aria-hidden="true">${sticker.mark}</span> ${sticker.name} × ${sticker.amount}</dt>
-          <dd>${money.format(sticker.price * sticker.amount)}</dd>
-        </div>`).join('')}
-        <div class="detail-total"><dt>Демо-цена</dt><dd>${money.format(totalPrice(craft))}</dd></div>
-      </dl>
+      <p class="skin-name">${escapeHtml(craft.skin.name)}</p>
+      <h2 id="craft-dialog-title">${escapeHtml(craft.name)}</h2>
+      <ul class="breakdown" aria-label="Наклейки">
+        ${craft.stickers.map((sticker) => `<li>
+          ${stickerThumbnail(sticker)} <span>${escapeHtml(sticker.name)}</span>
+          <b aria-label="${sticker.amount} шт.">×${sticker.amount}</b>
+        </li>`).join('')}
+      </ul>
       <button class="outline-button detail-favorite" type="button"><span aria-hidden="true"></span><span class="favorite-label"></span></button>
     </div>`;
 
@@ -134,7 +144,7 @@ function openCraft(craft) {
   craftDialog.showModal();
 }
 
-const weapons = ['', ...new Set(crafts.map((craft) => craft.weapon))];
+const weapons = ['', ...new Set(crafts.map((craft) => craft.skin.weapon))];
 for (const weapon of weapons) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -171,6 +181,11 @@ document.querySelector('#about-button').addEventListener('click', () => aboutDia
 craftDialog.addEventListener('close', () => {
   if (onlySaved && document.activeElement === document.body) savedToggle.focus();
 });
+document.addEventListener('error', (event) => {
+  if (event.target instanceof HTMLImageElement && event.target.classList.contains('item-image')) {
+    event.target.parentElement.classList.add('image-missing');
+  }
+}, true);
 
 updateSavedCount();
 renderCatalog();

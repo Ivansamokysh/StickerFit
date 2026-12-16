@@ -61,17 +61,21 @@ h1, h2, h3, p { margin: 0; }
 .craft-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .craft-card { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 .craft-card:hover { border-color: #454c40; }
-.craft-art { --tone: #ccfb59; --wash: #253218; isolation: isolate; position: relative; height: 152px; display: grid; align-content: end; overflow: hidden; padding: 13px 16px; color: var(--tone); background-color: var(--wash); background-image: repeating-linear-gradient(135deg, transparent 0 18px, #ffffff0b 18px 19px), radial-gradient(ellipse at 63% 26%, #ffffff23, transparent 71%), linear-gradient(150deg, transparent, #090b09d0); }
+.craft-art { --tone: #ccfb59; --wash: #253218; isolation: isolate; position: relative; height: 168px; display: grid; overflow: hidden; padding: 14px 24px; color: var(--tone); background-color: var(--wash); background-image: repeating-linear-gradient(135deg, transparent 0 18px, #ffffff0b 18px 19px), radial-gradient(ellipse at 63% 26%, #ffffff23, transparent 71%), linear-gradient(150deg, transparent, #090b09d0); }
 .craft-art::after { content: ''; position: absolute; inset: 6px; z-index: -1; border: 1px solid #ffffff20; border-radius: 6px; pointer-events: none; }
 .theme-violet { --tone: #d3b2ff; --wash: #352651; }
 .theme-orange { --tone: #ffae77; --wash: #4a281c; }
 .theme-blue { --tone: #9cdeff; --wash: #1c344d; }
 .theme-pink { --tone: #ffb4d3; --wash: #492239; }
 .theme-gold { --tone: #ffe498; --wash: #413519; }
-.art-type { position: absolute; top: 21px; left: 15px; color: var(--tone); opacity: .58; font-size: clamp(34px, 4.3vw, 65px); font-weight: 900; line-height: 1; letter-spacing: -.075em; }
-.art-stickers { position: relative; display: flex; gap: clamp(3px, 1vw, 10px); justify-content: center; transform: rotate(-8deg); margin-bottom: 3px; }
-.art-stickers span, .sticker-mark { display: inline-grid; place-items: center; flex: 0 1 auto; width: 44px; height: 44px; border: 2px solid var(--tone); border-radius: 26% 35% 24% 35%; color: var(--tone); background: linear-gradient(140deg, #656a5b, #181c19 45%, #0c0e0d 69%, #55594e); box-shadow: 2px 4px 0 #090b09, inset 0 0 0 2px #0d0e0d; font-family: 'Segoe UI Symbol', sans-serif; font-size: 28px; line-height: 1; }
-.art-stickers span:nth-child(even) { transform: translateY(-6px) rotate(8deg); }
+.skin-preview, .sticker-preview { display: grid; place-items: center; min-width: 0; min-height: 0; }
+.item-image { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.skin-image { filter: drop-shadow(0 7px 9px #090b09aa); }
+.image-fallback, .image-missing img { display: none; }
+.image-missing .image-fallback { display: block; }
+.skin-preview .image-fallback { opacity: .75; font-size: 42px; font-weight: 850; letter-spacing: -.06em; }
+.sticker-strip { display: flex; flex-wrap: wrap; gap: 5px; }
+.sticker-preview { width: 34px; height: 34px; flex-shrink: 0; padding: 3px; border: 1px solid #3b4037; border-radius: 6px; background: #111311; color: var(--accent); }
 .favorite-button { display: grid; place-items: center; width: 37px; height: 37px; padding: 0; border: 1px solid #c5c9be43; border-radius: 7px; background: #111512df; color: #f5f6ef; font-size: 24px; line-height: 1; }
 .favorite-button:hover, .favorite-button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .card-favorite { position: absolute; top: 12px; right: 12px; }
@@ -80,24 +84,23 @@ h1, h2, h3, p { margin: 0; }
 .card-body h3 { margin-top: 3px; font-size: 22px; line-height: 1.18; letter-spacing: -.035em; }
 .card-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-block: 13px; color: #c0c6bd; font-size: 13px; }
 .card-meta b { font-weight: 650; margin-left: 3px; color: #edf0e9; }
-.card-meta strong { font-size: 15px; color: var(--accent); white-space: nowrap; }
 .card-open { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 10px 0 0; border: 0; border-top: 1px solid #313530; color: #e9ece6; background: transparent; text-align: left; font-size: 13px; font-weight: 650; }
 .card-open:hover, .card-open span { color: var(--accent); }
 .empty-state { grid-column: 1 / -1; padding: 32px 18px; border: 1px dashed #3e453a; border-radius: 10px; color: var(--muted); text-align: center; }
 
 .footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 40px; padding-block: 20px 23px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .footer span:first-child { color: #e4e9df; font-weight: 800; }
+.footer a { text-decoration: underline; text-underline-offset: 3px; }
+.footer a:hover { color: var(--accent); }
 .modal { width: min(460px, calc(100% - 28px)); max-height: calc(100% - 28px); padding: 0; overflow: auto; border: 1px solid #40463b; border-radius: 14px; background: var(--panel); color: #f3f4ef; }
 .modal::backdrop { background: #0a0c09cc; backdrop-filter: blur(3px); }
 .dialog-close { position: absolute; z-index: 1; top: 10px; right: 10px; width: 37px; height: 37px; padding: 0; border: 1px solid #5c6557; border-radius: 7px; background: #101310; color: #fff; font-size: 23px; line-height: 1; }
 .dialog-close:hover { color: var(--accent); border-color: var(--accent); }
 .detail-body, .info-modal { padding: 23px; }
 .detail-body h2 { margin-top: 5px; }
-.breakdown { margin: 17px 0; }
-.breakdown div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
-.breakdown dd { margin: 0; white-space: nowrap; }
-.sticker-mark { vertical-align: middle; width: 22px; height: 22px; border-width: 1px; margin-right: 3px; color: var(--accent); font-size: 15px; }
-.detail-total { color: var(--accent); font-weight: 800; }
+.breakdown { margin: 17px 0; padding: 0; list-style: none; }
+.breakdown li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.breakdown li b { margin-left: auto; color: var(--accent); }
 .info-modal h2 { padding-right: 31px; }
 .info-modal ol { padding-left: 21px; }
 .info-modal li { padding: 5px 0; }
