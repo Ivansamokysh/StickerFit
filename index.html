@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101111">
+  <meta name="description" content="StickerFit — идеи сочетаний скинов и наклеек для CS2.">
+  <title>StickerFit — крафты для CS2</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./crafts.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#top" aria-label="StickerFit, на главную">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span>Sticker<span class="accent">Fit</span></span>
+      </a>
+      <nav aria-label="Навигация">
+        <a href="#catalog">Каталог</a>
+        <button class="quiet-button" id="about-button" type="button">Как это работает</button>
+      </nav>
+      <button class="outline-button saved-toggle" id="saved-toggle" type="button" aria-pressed="false">
+        <span aria-hidden="true">♡</span> Избранное <span class="count-pill" id="saved-count">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="shell" id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-art" aria-hidden="true"></div>
+      <div class="hero-content">
+        <p class="eyebrow"><span></span> Крафты для Counter-Strike 2</p>
+        <h1 id="hero-title">Твой скин.<br><em>Твой стиль.</em></h1>
+        <p class="hero-description">Подбери наклейки к любимому скину и сохрани сочетания, которые захочешь собрать в игре.</p>
+        <a class="primary-button" href="#catalog">Смотреть крафты <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+
+    <section class="catalog" id="catalog" aria-labelledby="catalog-title">
+      <div class="catalog-heading">
+        <div>
+          <h2 id="catalog-title">Каталог крафтов</h2>
+          <p>Демо-коллекция с условными ценами</p>
+        </div>
+        <label class="sort-label" for="sort">Сортировка
+          <select id="sort">
+            <option value="featured">По умолчанию</option>
+            <option value="price-asc">Сначала дешевле</option>
+            <option value="price-desc">Сначала дороже</option>
+          </select>
+        </label>
+      </div>
+      <div class="catalog-controls">
+        <div class="filters" id="filters" role="group" aria-label="Фильтр по оружию"></div>
+        <p id="result-count" class="result-count" role="status"></p>
+      </div>
+      <noscript><p class="empty-state">Включи JavaScript, чтобы посмотреть каталог.</p></noscript>
+      <div class="craft-grid" id="craft-grid"></div>
+    </section>
+  </main>
+
+  <footer class="shell footer">
+    <span>StickerFit</span>
+    <span>Демо-каталог идей для CS2</span>
+  </footer>
+
+  <dialog class="modal" id="craft-dialog" aria-labelledby="craft-dialog-title">
+    <form method="dialog"><button class="dialog-close" type="submit" aria-label="Закрыть">×</button></form>
+    <div id="craft-detail"></div>
+  </dialog>
+  <dialog class="modal info-modal" id="about-dialog" aria-labelledby="about-title">
+    <form method="dialog"><button class="dialog-close" type="submit" aria-label="Закрыть">×</button></form>
+    <h2 id="about-title">Как это работает</h2>
+    <ol>
+      <li>Выбери оружие в каталоге и открой понравившийся крафт.</li>
+      <li>Посмотри, какой скин и какие наклейки входят в сочетание.</li>
+      <li>Нажми на сердечко, чтобы сохранить крафт в этом браузере.</li>
+    </ol>
+    <p>Названия, иллюстрации и цены в макете служат примерами.</p>
+  </dialog>
+</body>
+</html>
