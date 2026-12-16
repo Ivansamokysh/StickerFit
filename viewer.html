@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101111">
-  <meta name="description" content="Локальный WebGL-просмотрщик 3D-моделей для StickerFit.">
-  <title>3D-просмотр — StickerFit</title>
+  <title>3D-осмотр — StickerFit</title>
   <link rel="stylesheet" href="./styles.css">
   <script src="./data/skins.js" defer></script>
+  <script src="./data/stickers.js" defer></script>
+  <script src="./data/models.js" defer></script>
   <script src="./crafts.js" defer></script>
   <script src="./viewer-math.js" defer></script>
   <script src="./viewer-model.js" defer></script>
   <script src="./viewer-renderer.js" defer></script>
-  <script src="./viewer-demo.js" defer></script>
   <script src="./viewer.js" defer></script>
 </head>
 <body>
@@ -25,73 +25,44 @@
       <nav aria-label="Навигация">
         <a href="./index.html#catalog">Крафты</a>
         <a href="./skins.html">Скины</a>
+        <a href="./stickers.html">Наклейки</a>
         <a href="./viewer.html" aria-current="page">3D</a>
       </nav>
     </div>
   </header>
 
   <main class="shell viewer-page">
-    <h1>3D-просмотр</h1>
+    <a class="viewer-back" id="viewer-back" href="./skins.html">← К скинам</a>
+    <h1 id="viewer-title">3D-осмотр</h1>
     <p class="viewer-context" id="viewer-context" hidden></p>
-    <div class="viewer-layout">
-      <section class="viewer-stage" id="viewer-stage" aria-label="Просмотр модели">
-        <div class="viewer-viewport" id="viewer-viewport" data-environment="studio">
-          <canvas id="viewer-canvas" tabindex="0" aria-label="Интерактивная 3D-модель" aria-describedby="viewer-help"></canvas>
-          <p class="viewer-canvas-message" id="viewer-canvas-message" hidden></p>
-          <noscript><p class="viewer-canvas-message">Включи JavaScript, чтобы посмотреть модель.</p></noscript>
-        </div>
-        <div class="viewer-toolbar" id="viewer-toolbar" hidden>
-          <div class="viewer-views" role="group" aria-label="Ракурс модели">
-            <button type="button" data-view="reset">Сбросить</button>
-            <button type="button" data-view="front">Спереди</button>
-            <button type="button" data-view="back">Сзади</button>
-            <button type="button" data-view="top">Сверху</button>
-          </div>
-          <div class="viewer-views" role="group" aria-label="Снимок и полноэкранный режим">
-            <button type="button" id="viewer-capture">Скачать PNG</button>
-            <button type="button" id="viewer-fullscreen" hidden>На весь экран</button>
+
+    <section class="viewer-stage viewer-stage-empty" id="viewer-stage" aria-label="Просмотр модели">
+      <div class="viewer-viewport" id="viewer-viewport">
+        <canvas id="viewer-canvas" tabindex="0" aria-label="Интерактивная 3D-модель" aria-describedby="viewer-help" hidden></canvas>
+        <div class="viewer-canvas-message" id="viewer-state">
+          <p id="viewer-message" role="status">Выбери предмет в каталоге, чтобы открыть его в 3D.</p>
+          <div class="viewer-state-actions" id="viewer-state-actions">
+            <a class="outline-button" href="./skins.html">Скины</a>
+            <a class="outline-button" href="./stickers.html">Наклейки</a>
           </div>
         </div>
-      </section>
-
-      <aside class="viewer-sidebar" aria-label="Настройки просмотрщика">
-        <section class="viewer-panel" aria-labelledby="viewer-model-heading">
-          <h2 id="viewer-model-heading">Модель</h2>
-          <p class="viewer-model-name" id="viewer-model-name">Демо StickerFit</p>
-          <p class="viewer-model-caption" id="viewer-model-caption"></p>
-          <div class="viewer-drop" id="viewer-drop">
-            <button type="button" class="primary-button" id="viewer-pick">Выбрать GLB</button>
-            <input type="file" id="viewer-file" accept=".glb,model/gltf-binary" hidden>
-            <span>Или перетащи файл сюда</span>
-          </div>
-          <label class="viewer-check"><input id="viewer-remember" type="checkbox" checked> Запомнить модель в этом браузере</label>
-          <button type="button" class="quiet-button viewer-remove" id="viewer-remove" hidden>Вернуться к демо</button>
-          <p class="viewer-status" id="viewer-status" role="status"></p>
-        </section>
-
-        <section class="viewer-panel" id="viewer-settings" aria-labelledby="viewer-scene-heading" hidden>
-          <h2 id="viewer-scene-heading">Сцена</h2>
-          <div class="viewer-environments" role="group" aria-label="Фон сцены">
-            <button type="button" data-environment="studio" aria-pressed="true">Студия</button>
-            <button type="button" data-environment="slate" aria-pressed="false">Сланец</button>
-            <button type="button" data-environment="neutral" aria-pressed="false">Нейтральный</button>
-          </div>
-          <label class="viewer-slider" for="viewer-light">Поворот света
-            <input type="range" id="viewer-light" min="0" max="360" value="32">
-          </label>
-          <div class="viewer-switches">
-            <label class="viewer-check"><input type="checkbox" id="viewer-grid" checked> Сетка</label>
-            <label class="viewer-check"><input type="checkbox" id="viewer-spin"> Автовращение</label>
-          </div>
-        </section>
-      </aside>
-    </div>
-    <p class="viewer-help" id="viewer-help">Перетаскивание вращает модель, колесо и щипок меняют масштаб. Для сдвига удерживай Shift или используй два пальца. Стрелки и +/− работают, когда модель в фокусе.</p>
+        <noscript><p class="viewer-canvas-message">Для осмотра модели включи JavaScript.</p></noscript>
+      </div>
+      <div class="viewer-toolbar" id="viewer-toolbar" hidden>
+        <div class="viewer-views" role="group" aria-label="Управление камерой">
+          <button type="button" id="viewer-reset">Сбросить вид</button>
+          <button type="button" id="viewer-spin" aria-pressed="false">Автовращение</button>
+        </div>
+        <div class="viewer-views" role="group" aria-label="Снимок и полноэкранный режим">
+          <button type="button" id="viewer-capture">Скачать PNG</button>
+          <button type="button" id="viewer-fullscreen" hidden>На весь экран</button>
+        </div>
+      </div>
+    </section>
+    <p class="viewer-help" id="viewer-help" hidden>Перетащи модель, чтобы повернуть её. Для приближения используй колесо или щипок, для сдвига — Shift или два пальца.</p>
+    <p class="viewer-help" id="viewer-status" role="status" hidden></p>
   </main>
 
-  <footer class="shell footer">
-    <span>StickerFit</span>
-    <a href="./skins.html">К каталогу скинов</a>
-  </footer>
+  <footer class="shell footer"><span>StickerFit</span></footer>
 </body>
 </html>

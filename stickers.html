@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101111">
+  <title>Наклейки CS2 — StickerFit</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./data/stickers.js" defer></script>
+  <script src="./data/models.js" defer></script>
+  <script src="./sticker-browser.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner skin-topbar">
+      <a class="brand" href="./index.html" aria-label="StickerFit, на главную">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span>Sticker<span class="accent">Fit</span></span>
+      </a>
+      <nav aria-label="Навигация">
+        <a href="./index.html#catalog">Крафты</a>
+        <a href="./skins.html">Скины</a>
+        <a href="./stickers.html" aria-current="page">Наклейки</a>
+        <a href="./viewer.html">3D</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell skins-page">
+    <h1>Наклейки CS2</h1>
+    <div class="skin-filters sticker-filters">
+      <label for="sticker-search">Поиск по названию или ID
+        <input id="sticker-search" type="search" placeholder="Например, Toxic Flow" autocomplete="off">
+      </label>
+      <label for="sticker-effect">Эффект
+        <select id="sticker-effect"><option value="">Все эффекты</option></select>
+      </label>
+    </div>
+
+    <p class="result-count skins-count" id="sticker-result" role="status" tabindex="-1"></p>
+    <noscript><p class="empty-state">Для просмотра каталога включи JavaScript.</p></noscript>
+    <ul class="sticker-catalog-list" id="sticker-list"></ul>
+
+    <nav class="skin-pagination" id="sticker-pagination" aria-label="Страницы каталога" hidden>
+      <button class="outline-button" id="sticker-prev" type="button">← Назад</button>
+      <span id="sticker-page-number"></span>
+      <button class="outline-button" id="sticker-next" type="button">Далее →</button>
+    </nav>
+  </main>
+
+  <footer class="shell footer">
+    <span>StickerFit</span>
+    <span>Данные о предметах <a href="https://github.com/ByMykel/CSGO-API">ByMykel / CSGO-API</a></span>
+  </footer>
+</body>
+</html>

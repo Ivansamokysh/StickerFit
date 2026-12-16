@@ -82,7 +82,8 @@ function openSkin(skin) {
   }
   const variants = [...(skin.stattrak ? ['StatTrak™'] : []), ...(skin.souvenir ? ['Souvenir'] : [])];
   if (variants.length) body.append(createElement('p', 'skin-wears', `Варианты · ${variants.join(', ')}`));
-  body.append(viewSkinLink(skin, 'primary-button', 'Открыть в 3D'));
+  if (Object.hasOwn(modelCatalog.skins, skin.id)) body.append(viewSkinLink(skin, 'primary-button', 'Открыть в 3D'));
+  else body.append(createElement('p', 'skin-wears', '3D-модель пока недоступна.'));
   detail.replaceChildren(preview(skin, false), body);
   dialog.showModal();
 }
@@ -96,9 +97,12 @@ function skinCard(skin) {
   button.setAttribute('aria-label', `Подробнее о скине ${skin.name}${skin.phase ? `, ${skin.phase}` : ''}`);
   button.addEventListener('click', () => openSkin(skin));
   const actions = createElement('div', 'skin-card-actions');
-  const viewLink = viewSkinLink(skin, 'skin-card-view', '3D ↗');
-  viewLink.setAttribute('aria-label', `Открыть в 3D ${skin.name}${skin.phase ? `, ${skin.phase}` : ''}`);
-  actions.append(button, viewLink);
+  actions.append(button);
+  if (Object.hasOwn(modelCatalog.skins, skin.id)) {
+    const viewLink = viewSkinLink(skin, 'skin-card-view', '3D ↗');
+    viewLink.setAttribute('aria-label', `Открыть в 3D ${skin.name}${skin.phase ? `, ${skin.phase}` : ''}`);
+    actions.append(viewLink);
+  } else actions.append(createElement('span', 'model-unavailable', 'Нет 3D'));
   body.append(createElement('p', 'skin-name', [skin.rarity, skin.phase].filter(Boolean).join(' · ')), heading, actions);
   article.append(preview(skin), body);
   return article;

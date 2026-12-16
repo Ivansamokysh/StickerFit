@@ -15,13 +15,16 @@ CREATE TABLE skins (
   paint_index INTEGER NOT NULL CHECK (paint_index >= 0),
   min_float REAL,
   max_float REAL,
-  image_url TEXT NOT NULL
+  image_url TEXT NOT NULL,
+  model_path TEXT
 ) STRICT;
 
 CREATE TABLE stickers (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
-  image_url TEXT NOT NULL
+  image_url TEXT NOT NULL,
+  effect TEXT NOT NULL,
+  model_path TEXT
 ) STRICT;
 
 CREATE TABLE crafts (
@@ -29,7 +32,8 @@ CREATE TABLE crafts (
   name TEXT NOT NULL,
   theme TEXT NOT NULL,
   skin_id TEXT NOT NULL REFERENCES skins(id),
-  position INTEGER NOT NULL UNIQUE CHECK (position >= 0)
+  position INTEGER NOT NULL UNIQUE CHECK (position >= 0),
+  model_path TEXT
 ) STRICT;
 
 CREATE TABLE craft_stickers (

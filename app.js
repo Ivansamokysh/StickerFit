@@ -128,12 +128,17 @@ function openCraft(craft) {
       <h2 id="craft-dialog-title">${escapeHtml(craft.name)}</h2>
       <ul class="breakdown" aria-label="Наклейки">
         ${craft.stickers.map((sticker) => `<li>
-          ${stickerThumbnail(sticker)} <span>${escapeHtml(sticker.name)}</span>
+          ${stickerThumbnail(sticker)}
+          ${Object.hasOwn(modelCatalog.stickers, sticker.id)
+            ? `<a href="./viewer.html?sticker=${encodeURIComponent(sticker.id)}">${escapeHtml(sticker.name)} ↗</a>`
+            : `<span>${escapeHtml(sticker.name)}</span>`}
           <b aria-label="${sticker.amount} шт.">×${sticker.amount}</b>
         </li>`).join('')}
       </ul>
       <div class="detail-actions">
-        <a class="primary-button" href="./viewer.html?craft=${encodeURIComponent(craft.id)}">Открыть крафт в 3D</a>
+        ${Object.hasOwn(modelCatalog.crafts, craft.id)
+          ? `<a class="primary-button" href="./viewer.html?craft=${encodeURIComponent(craft.id)}">Открыть крафт в 3D</a>`
+          : ''}
         <button class="outline-button detail-favorite" type="button"><span aria-hidden="true"></span><span class="favorite-label"></span></button>
       </div>
     </div>`;

@@ -1,5 +1,7 @@
 import { createServer } from 'node:http';
-import { readFile, realpath } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { realpath, stat } from 'node:fs/promises';
+import { pipeline } from 'node:stream/promises';
 import { extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,6 +12,7 @@ const contentTypes = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.jpg': 'image/jpeg',
+  '.glb': 'model/gltf-binary',
 };
 
 if (!Number.isInteger(port) || port < 1 || port > 65_535) throw new Error('Choose a port between 1 and 65535');
@@ -30,10 +33,15 @@ createServer(async (request, response) => {
       return;
     }
 
-    const content = await readFile(file);
-    response.writeHead(200, { 'Content-Type': contentType, 'Content-Length': content.length });
-    response.end(request.method === 'HEAD' ? undefined : content);
+    const content = await stat(file);
+    if (!content.isFile()) {
+      response.writeHead(404).end();
+      return;
+    }
+    response.writeHead(200, { 'Content-Type': contentType, 'Content-Length': content.size });
+    if (request.method === 'HEAD') response.end();
+    else await pipeline(createReadStream(file), response);
   } catch {
-    response.writeHead(404).end();
+    if (!response.headersSent && !response.destroyed) response.writeHead(404).end();
   }
 }).listen(port, '127.0.0.1', () => console.log(`StickerFit: http://127.0.0.1:${port}/viewer.html`));
