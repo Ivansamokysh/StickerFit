@@ -7,6 +7,7 @@ const project = fileURLToPath(new URL('..', import.meta.url));
 const databasePath = join(project, 'data/catalog.sqlite');
 const browserCatalog = join(project, 'crafts.js');
 const browserSkins = join(project, 'data/skins.js');
+const browserInspect = join(project, 'data/inspect-skins.js');
 const api = 'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en';
 const themes = new Set(['lime', 'violet', 'orange', 'blue', 'pink', 'gold']);
 
@@ -28,8 +29,9 @@ function findItem(items, id) {
 function fillDatabase(database, selection, skinItems, stickerItems) {
   const stickerById = new Map(stickerItems.map((item) => [item.id, item]));
   const insertSkin = database.prepare(`
-    INSERT INTO skins (id, name, weapon, category, rarity, rarity_color, phase, wears, stattrak, souvenir, image_url)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO skins (id, name, weapon, category, rarity, rarity_color, phase, wears, stattrak, souvenir,
+                       weapon_index, paint_index, min_float, max_float, image_url)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const insertSticker = database.prepare('INSERT OR IGNORE INTO stickers VALUES (?, ?, ?)');
   const insertCraft = database.prepare('INSERT INTO crafts VALUES (?, ?, ?, ?, ?)');
@@ -44,7 +46,8 @@ function fillDatabase(database, selection, skinItems, stickerItems) {
         skin.id, skin.name, skin.weapon.name, skin.category.name,
         skin.rarity.name, skin.rarity.color, skin.phase ?? null,
         JSON.stringify(skin.wears?.map((wear) => wear.name) ?? []),
-        Number(Boolean(skin.stattrak)), Number(Boolean(skin.souvenir)), skin.image,
+        Number(Boolean(skin.stattrak)), Number(Boolean(skin.souvenir)),
+        skin.weapon.weapon_id, Number(skin.paint_index ?? 0), skin.min_float ?? null, skin.max_float ?? null, skin.image,
       );
     }
     selection.forEach((craft, position) => {
@@ -106,6 +109,16 @@ function createSkinCatalog(database) {
   return `// Generated from data/catalog.sqlite by scripts/catalog.mjs.\nconst skinCatalog = [\n${records.join(',\n')}\n];\n`;
 }
 
+function createInspectCatalog(database) {
+  const rows = database.prepare(`
+    SELECT id, weapon_index, paint_index, min_float, max_float FROM skins ORDER BY id
+  `).all();
+  const records = rows.map(({ id, weapon_index, paint_index, min_float, max_float }) =>
+    `  ${JSON.stringify(id)}: ${JSON.stringify([weapon_index, paint_index, min_float, max_float])}`,
+  );
+  return `// Generated from data/catalog.sqlite. Values: [weapon index, paint index, min float, max float].\nconst skinInspectData = {\n${records.join(',\n')}\n};\n`;
+}
+
 export async function buildCatalog(mode, files = []) {
   if ((mode !== 'refresh' && mode !== 'export') || (mode === 'refresh' ? ![0, 2].includes(files.length) : files.length)) {
     throw new Error('Usage: node scripts/catalog.mjs export | refresh [skins.json stickers.json]');
@@ -116,6 +129,7 @@ export async function buildCatalog(mode, files = []) {
     const newDatabase = join(scratch, 'catalog.sqlite');
     const newCatalog = join(scratch, 'crafts.js');
     const newSkins = join(scratch, 'skins.js');
+    const newInspect = join(scratch, 'inspect-skins.js');
     const database = new DatabaseSync(mode === 'refresh' ? newDatabase : databasePath, { readOnly: mode === 'export' });
     try {
       if (mode === 'refresh') {
@@ -131,6 +145,7 @@ export async function buildCatalog(mode, files = []) {
       await Promise.all([
         writeFile(newCatalog, createBrowserCatalog(database), 'utf8'),
         writeFile(newSkins, createSkinCatalog(database), 'utf8'),
+        writeFile(newInspect, createInspectCatalog(database), 'utf8'),
       ]);
     } finally {
       database.close();
@@ -138,6 +153,7 @@ export async function buildCatalog(mode, files = []) {
     if (mode === 'refresh') await rename(newDatabase, databasePath);
     await rename(newCatalog, browserCatalog);
     await rename(newSkins, browserSkins);
+    await rename(newInspect, browserInspect);
   } finally {
     await rm(scratch, { recursive: true });
   }

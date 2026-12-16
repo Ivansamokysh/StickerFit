@@ -11,6 +11,10 @@ CREATE TABLE skins (
   wears TEXT NOT NULL CHECK (json_valid(wears)),
   stattrak INTEGER NOT NULL CHECK (stattrak IN (0, 1)),
   souvenir INTEGER NOT NULL CHECK (souvenir IN (0, 1)),
+  weapon_index INTEGER NOT NULL CHECK (weapon_index > 0),
+  paint_index INTEGER NOT NULL CHECK (paint_index >= 0),
+  min_float REAL,
+  max_float REAL,
   image_url TEXT NOT NULL
 ) STRICT;
 

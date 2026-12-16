@@ -65,6 +65,12 @@ function preview(skin, lazy = true) {
   return art;
 }
 
+function viewSkinLink(skin, className, label) {
+  const link = createElement('a', className, label);
+  link.href = `./viewer.html?skin=${encodeURIComponent(skin.id)}`;
+  return link;
+}
+
 function openSkin(skin) {
   const body = createElement('div', 'detail-body');
   const title = createElement('h2', '', skin.name);
@@ -76,6 +82,7 @@ function openSkin(skin) {
   }
   const variants = [...(skin.stattrak ? ['StatTrak™'] : []), ...(skin.souvenir ? ['Souvenir'] : [])];
   if (variants.length) body.append(createElement('p', 'skin-wears', `Варианты · ${variants.join(', ')}`));
+  body.append(viewSkinLink(skin, 'primary-button', 'Открыть в 3D'));
   detail.replaceChildren(preview(skin, false), body);
   dialog.showModal();
 }
@@ -87,11 +94,12 @@ function skinCard(skin) {
   const button = createElement('button', 'card-open', 'Подробнее');
   button.type = 'button';
   button.setAttribute('aria-label', `Подробнее о скине ${skin.name}${skin.phase ? `, ${skin.phase}` : ''}`);
-  const arrow = createElement('span', '', '↗');
-  arrow.setAttribute('aria-hidden', 'true');
-  button.append(arrow);
   button.addEventListener('click', () => openSkin(skin));
-  body.append(createElement('p', 'skin-name', [skin.rarity, skin.phase].filter(Boolean).join(' · ')), heading, button);
+  const actions = createElement('div', 'skin-card-actions');
+  const viewLink = viewSkinLink(skin, 'skin-card-view', '3D ↗');
+  viewLink.setAttribute('aria-label', `Открыть в 3D ${skin.name}${skin.phase ? `, ${skin.phase}` : ''}`);
+  actions.append(button, viewLink);
+  body.append(createElement('p', 'skin-name', [skin.rarity, skin.phase].filter(Boolean).join(' · ')), heading, actions);
   article.append(preview(skin), body);
   return article;
 }

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101111">
+  <meta name="description" content="Интерактивный 3D-осмотр скинов и крафтов CS2 в StickerFit.">
+  <title>3D-просмотр — StickerFit</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./data/skins.js" defer></script>
+  <script src="./data/inspect-skins.js" defer></script>
+  <script src="./crafts.js" defer></script>
+  <script src="./inspect-link.js" defer></script>
+  <script src="./viewer.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner skin-topbar">
+      <a class="brand" href="./index.html" aria-label="StickerFit, на главную">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span>Sticker<span class="accent">Fit</span></span>
+      </a>
+      <nav aria-label="Навигация">
+        <a href="./index.html#catalog">Крафты</a>
+        <a href="./skins.html">Скины</a>
+        <a href="./viewer.html" aria-current="page">3D</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell viewer-page">
+    <div class="viewer-heading">
+      <div>
+        <h1>3D-просмотр</h1>
+        <p id="viewer-item" class="viewer-item"></p>
+      </div>
+      <div class="viewer-actions">
+        <button class="outline-button" type="button" id="viewer-copy" disabled>Копировать ссылку осмотра</button>
+        <button class="outline-button" type="button" id="viewer-fullscreen" hidden>На весь экран</button>
+      </div>
+    </div>
+
+    <div class="viewer-stage" id="viewer-stage">
+      <iframe id="viewer-frame" title="Интерактивная 3D-студия скинов CS2" allow="fullscreen; clipboard-write" allowfullscreen hidden></iframe>
+      <p class="viewer-placeholder" id="viewer-placeholder">Загружаем 3D-студию…</p>
+      <noscript><p class="viewer-placeholder">Включи JavaScript, чтобы открыть 3D-студию.</p></noscript>
+    </div>
+    <div class="viewer-meta">
+      <p role="status" id="viewer-status"></p>
+      <a id="viewer-external" href="https://reskins.gg/ru/" target="_blank" rel="noopener noreferrer">Открыть отдельно ↗</a>
+    </div>
+
+    <details class="viewer-import">
+      <summary>Открыть предмет по ссылке осмотра CS2</summary>
+      <form id="viewer-import-form">
+        <label for="viewer-inspect-input">Ссылка из CS2 или HEX-код осмотра</label>
+        <div class="viewer-import-fields">
+          <input id="viewer-inspect-input" type="text" maxlength="4096" autocomplete="off" spellcheck="false" placeholder="steam://rungame/730/…" required>
+          <button class="primary-button" type="submit">Открыть в 3D</button>
+        </div>
+      </form>
+    </details>
+  </main>
+
+  <footer class="shell footer">
+    <span>StickerFit</span>
+    <span>3D-модели и рендеринг <a href="https://reskins.gg/ru/">reskins.gg</a></span>
+  </footer>
+</body>
+</html>

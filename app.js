@@ -132,7 +132,10 @@ function openCraft(craft) {
           <b aria-label="${sticker.amount} шт.">×${sticker.amount}</b>
         </li>`).join('')}
       </ul>
-      <button class="outline-button detail-favorite" type="button"><span aria-hidden="true"></span><span class="favorite-label"></span></button>
+      <div class="detail-actions">
+        <a class="primary-button" href="./viewer.html?craft=${encodeURIComponent(craft.id)}">Открыть крафт в 3D</a>
+        <button class="outline-button detail-favorite" type="button"><span aria-hidden="true"></span><span class="favorite-label"></span></button>
+      </div>
     </div>`;
 
   const button = craftDetail.querySelector('.detail-favorite');
