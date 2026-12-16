@@ -1,117 +1,225 @@
-const renderOrigin = 'https://reskins.gg';
-const rarityLevels = {
-  'Consumer Grade': 1, 'Industrial Grade': 2, 'Mil-Spec Grade': 3,
-  Restricted: 4, Classified: 5, Covert: 6, Extraordinary: 6, Contraband: 7,
-};
-const frame = document.querySelector('#viewer-frame');
-const stage = document.querySelector('#viewer-stage');
-const placeholder = document.querySelector('#viewer-placeholder');
-const title = document.querySelector('#viewer-item');
-const status = document.querySelector('#viewer-status');
-const copy = document.querySelector('#viewer-copy');
-const fullscreen = document.querySelector('#viewer-fullscreen');
-const external = document.querySelector('#viewer-external');
-const importForm = document.querySelector('#viewer-import-form');
-const input = document.querySelector('#viewer-inspect-input');
-const params = new URLSearchParams(location.search);
-const canEmbed = location.protocol === 'http:' || location.protocol === 'https:';
+(() => {
+  const params = new URLSearchParams(location.search);
+  const craft = crafts.find((entry) => entry.id === params.get('craft'));
+  const skin = skinCatalog.find((entry) => entry.id === (craft?.skin.id ?? params.get('skin')));
+  const modelKey = skin?.id ?? 'viewer';
+  const stage = document.querySelector('#viewer-stage');
+  const viewport = document.querySelector('#viewer-viewport');
+  const canvas = document.querySelector('#viewer-canvas');
+  const canvasMessage = document.querySelector('#viewer-canvas-message');
+  const context = document.querySelector('#viewer-context');
+  const toolbar = document.querySelector('#viewer-toolbar');
+  const settings = document.querySelector('#viewer-settings');
+  const fullscreen = document.querySelector('#viewer-fullscreen');
+  const fileInput = document.querySelector('#viewer-file');
+  const pick = document.querySelector('#viewer-pick');
+  const drop = document.querySelector('#viewer-drop');
+  const remember = document.querySelector('#viewer-remember');
+  const remove = document.querySelector('#viewer-remove');
+  const modelName = document.querySelector('#viewer-model-name');
+  const caption = document.querySelector('#viewer-model-caption');
+  const status = document.querySelector('#viewer-status');
+  const capture = document.querySelector('#viewer-capture');
+  const number = new Intl.NumberFormat('ru');
+  let databasePromise;
+  let renderer;
+  let loaded;
+  let activeFile;
+  let request = 0;
 
-let currentHex;
-let loadTimer;
-
-function studioUrl(hex) {
-  const url = new URL(`/ru/embed/studio/${hex}`, renderOrigin);
-  url.search = new URLSearchParams({
-    bg: '141714', surface: '1a1e19', accent: 'c6fb42', text: 'f3f4ef', muted: 'a9aea5',
-    font: 'inter', shape: 'soft', layout: 'columns', volume: '0',
-  });
-  return url;
-}
-
-function showItem(hex, name) {
-  clearTimeout(loadTimer);
-  currentHex = hex;
-  title.textContent = name;
-  frame.title = `3D-студия — ${name}`;
-  status.textContent = 'Загрузка модели и текстур…';
-  copy.disabled = false;
-  external.href = studioUrl(hex).href;
-  if (!canEmbed) {
-    placeholder.textContent = 'Для просмотра внутри StickerFit открой сайт через HTTP или HTTPS.';
-    status.textContent = 'Этот предмет можно открыть в 3D-студии в отдельной вкладке.';
-    return;
+  if (skin) {
+    context.textContent = [craft?.name, skin.name, skin.phase].filter(Boolean).join(' · ');
+    context.hidden = false;
   }
-  frame.hidden = false;
-  frame.src = external.href;
-  loadTimer = setTimeout(() => {
-    status.textContent = 'Студия долго отвечает. Попробуй открыть её в отдельной вкладке.';
-  }, 20_000);
-}
 
-window.addEventListener('message', (event) => {
-  if (event.origin !== renderOrigin || event.source !== frame.contentWindow) return;
-  if (event.data?.type === 'reskins:ready' || event.data?.type === 'reskins:item') {
-    clearTimeout(loadTimer);
-    status.textContent = 'Вращай модель перетаскиванием и приближай колесом или жестом.';
+  function showStatus(text, error = false) {
+    status.textContent = text;
+    status.dataset.level = error ? 'error' : 'info';
   }
-  if (event.data?.type === 'reskins:item' && typeof event.data.inspectHex === 'string') {
-    const updated = inspectHexFromInput(event.data.inspectHex);
-    if (updated) {
-      currentHex = updated;
-      external.href = studioUrl(updated).href;
-    }
-  }
-});
 
-copy.addEventListener('click', async () => {
-  const link = `steam://rungame/730/76561202255233023/+csgo_econ_action_preview%20${currentHex}`;
-  try {
-    await navigator.clipboard.writeText(link);
-    status.textContent = 'Ссылка осмотра скопирована.';
-  } catch {
-    importForm.closest('details').open = true;
-    input.value = link;
-    input.setCustomValidity('');
-    input.focus();
-    input.select();
-    status.textContent = 'Ссылка выделена. Скопируй её из поля.';
+  function localDatabase() {
+    databasePromise ??= new Promise((resolve, reject) => {
+      const connection = indexedDB.open('stickerfit-local-models', 1);
+      connection.onupgradeneeded = () => connection.result.createObjectStore('models');
+      connection.onsuccess = () => {
+        const database = connection.result;
+        database.onversionchange = () => {
+          database.close();
+          databasePromise = undefined;
+        };
+        resolve(database);
+      };
+      connection.onerror = () => reject(connection.error);
+      connection.onblocked = () => reject(new Error('Хранилище уже открыто в другом окне.'));
+    });
+    return databasePromise;
   }
-});
 
-if (canEmbed && document.fullscreenEnabled && stage.requestFullscreen) {
-  fullscreen.hidden = false;
-  fullscreen.addEventListener('click', async () => {
+  async function storedModel(mode, record) {
+    const database = await localDatabase();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction('models', mode === 'get' ? 'readonly' : 'readwrite');
+      const store = transaction.objectStore('models');
+      let operation;
+      if (mode === 'get') operation = store.get(modelKey);
+      else if (mode === 'put') operation = store.put(record, modelKey);
+      else operation = store.delete(modelKey);
+      transaction.oncomplete = () => resolve(operation.result);
+      transaction.onabort = () => reject(transaction.error);
+    });
+  }
+
+  function display(model, file, name) {
+    renderer.setModel(model);
+    ViewerModels.dispose(loaded);
+    loaded = model;
+    activeFile = file ? { file, name } : undefined;
+    modelName.textContent = name;
+    caption.textContent = file ? `Вершин ${number.format(model.vertices)} · Текстур ${number.format(model.images.size)}`
+      : craft ? 'Демо. Для осмотра этого крафта загрузи его GLB с текстурами и наклейками.'
+      : skin ? 'Демо. Загрузи GLB, чтобы привязать модель к выбранному скину.'
+      : 'Образец для проверки камеры и освещения. Можно открыть свою модель GLB 2.0 со встроенными текстурами.';
+    remove.hidden = !file;
+    canvasMessage.hidden = true;
+  }
+
+  async function loadFile(file, { restore = false, name = file?.name ?? 'Локальная модель' } = {}) {
+    if (!file) return;
+    const id = ++request;
+    let model;
+    showStatus('Читаем модель и текстуры…');
+    viewport.setAttribute('aria-busy', 'true');
     try {
-      await stage.requestFullscreen();
-    } catch {
-      status.textContent = 'Полноэкранный режим недоступен в этом окне.';
+      model = await ViewerModels.load(file);
+      if (id !== request) return;
+      display(model, file, name);
+      model = undefined;
+      showStatus(restore ? 'Открыта сохранённая модель.' : 'Модель открыта.');
+      if (!restore && remember.checked) {
+        try {
+          await storedModel('put', { file, name });
+          if (id === request) showStatus(skin ? 'Модель сохранена для этого скина.' : 'Модель сохранена в браузере.');
+        } catch {
+          if (id === request) showStatus('Модель открыта. Хранилище браузера недоступно.');
+        }
+      }
+    } catch (error) {
+      if (id === request) showStatus(error.message, true);
+    } finally {
+      ViewerModels.dispose(model);
+      if (id === request) viewport.removeAttribute('aria-busy');
     }
-  });
-}
+  }
 
-input.addEventListener('input', () => input.setCustomValidity(''));
-importForm.addEventListener('submit', (event) => {
-  event.preventDefault();
-  const hex = inspectHexFromInput(input.value);
-  if (!hex) {
-    input.setCustomValidity('Вставь ссылку осмотра из игры с HEX-кодом предмета. Старые ссылки Steam Market не подходят.');
-    input.reportValidity();
+  try {
+    renderer = new ViewerRenderer(canvas, (text) => showStatus(text));
+    display(createViewerDemo(), null, 'Демо StickerFit');
+    toolbar.hidden = false;
+    settings.hidden = false;
+  } catch (error) {
+    canvasMessage.textContent = error.message;
+    canvasMessage.hidden = false;
+    pick.disabled = true;
+    remember.disabled = true;
     return;
   }
-  showItem(hex, 'Предмет по ссылке осмотра');
-});
 
-const craft = crafts.find((item) => item.id === params.get('craft'));
-const requestedId = craft?.skin.id ?? params.get('skin') ?? 'skin-91a429af4a60';
-const skin = skinCatalog.find((item) => item.id === requestedId);
-const inspect = skinInspectData[requestedId];
+  storedModel('get').then((saved) => {
+    if (saved?.file && request === 0) loadFile(saved.file, { restore: true, name: saved.name });
+  }).catch(() => { remember.checked = false; });
 
-if (skin && inspect) {
-  const [weaponIndex, paintIndex, minFloat, maxFloat] = inspect;
-  const wear = Math.min(maxFloat ?? 1, Math.max(minFloat ?? 0, 0.15));
-  const stickers = craft?.stickers.flatMap((sticker) => Array(sticker.amount).fill(Number(sticker.id.split('-')[1]))) ?? [];
-  const hex = encodeInspectItem({ weaponIndex, paintIndex, wear, seed: 1, rarity: rarityLevels[skin.rarity], stickers });
-  showItem(hex, [craft?.name, skin.name, skin.phase].filter(Boolean).join(' · '));
-} else {
-  placeholder.textContent = 'Скин не найден. Выбери предмет в каталоге или вставь ссылку осмотра.';
-}
+  pick.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    loadFile(fileInput.files[0]);
+    fileInput.value = '';
+  });
+
+  for (const area of [drop, viewport]) {
+    area.addEventListener('dragover', (event) => {
+      if (!Array.from(event.dataTransfer.types).includes('Files')) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+      area.classList.add('dragging');
+    });
+    area.addEventListener('dragleave', (event) => {
+      if (!area.contains(event.relatedTarget)) area.classList.remove('dragging');
+    });
+    area.addEventListener('drop', (event) => {
+      event.preventDefault();
+      area.classList.remove('dragging');
+      loadFile(event.dataTransfer.files[0]);
+    });
+  }
+
+  remember.addEventListener('change', async () => {
+    if (!activeFile) return;
+    try {
+      if (remember.checked) await storedModel('put', activeFile);
+      else await storedModel('delete');
+      showStatus(remember.checked ? 'Модель сохранена в браузере.' : 'Модель оставлена только в этой вкладке.');
+    } catch {
+      showStatus('Хранилище браузера недоступно.', true);
+    }
+  });
+
+  remove.addEventListener('click', async () => {
+    ++request;
+    viewport.removeAttribute('aria-busy');
+    try {
+      display(createViewerDemo(), null, 'Демо StickerFit');
+      await storedModel('delete');
+      if (!activeFile) showStatus('Открыта демонстрационная модель.');
+    } catch (error) {
+      showStatus(error.message, true);
+    }
+  });
+
+  toolbar.addEventListener('click', (event) => {
+    const view = event.target.closest('button[data-view]')?.dataset.view;
+    if (view) renderer.look(view);
+  });
+
+  for (const button of settings.querySelectorAll('[data-environment]')) {
+    button.addEventListener('click', () => {
+      for (const option of settings.querySelectorAll('[data-environment]')) option.setAttribute('aria-pressed', String(option === button));
+      viewport.dataset.environment = button.dataset.environment;
+      renderer.changeSettings({ environment: button.dataset.environment });
+    });
+  }
+  document.querySelector('#viewer-light').addEventListener('input', (event) =>
+    renderer.changeSettings({ light: Number(event.target.value) * Math.PI / 180 }));
+  document.querySelector('#viewer-grid').addEventListener('change', (event) => renderer.changeSettings({ grid: event.target.checked }));
+  document.querySelector('#viewer-spin').addEventListener('change', (event) => renderer.changeSettings({ spin: event.target.checked }));
+
+  if (document.fullscreenEnabled && stage.requestFullscreen) {
+    fullscreen.hidden = false;
+    fullscreen.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await stage.requestFullscreen();
+      } catch {
+        showStatus('Полноэкранный режим недоступен.', true);
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      fullscreen.textContent = document.fullscreenElement ? 'Выйти из полного экрана' : 'На весь экран';
+    });
+  }
+
+  capture.addEventListener('click', async () => {
+    capture.disabled = true;
+    try {
+      const blob = await renderer.snapshot();
+      const download = document.createElement('a');
+      const name = (activeFile?.name ?? 'stickerfit-demo').replace(/\.glb$/i, '');
+      download.href = URL.createObjectURL(blob);
+      download.download = `${name}.png`;
+      download.click();
+      setTimeout(() => URL.revokeObjectURL(download.href), 1000);
+    } catch (error) {
+      showStatus(error.message, true);
+    } finally {
+      capture.disabled = false;
+    }
+  });
+})();

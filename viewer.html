@@ -4,13 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101111">
-  <meta name="description" content="Интерактивный 3D-осмотр скинов и крафтов CS2 в StickerFit.">
+  <meta name="description" content="Локальный WebGL-просмотрщик 3D-моделей для StickerFit.">
   <title>3D-просмотр — StickerFit</title>
   <link rel="stylesheet" href="./styles.css">
   <script src="./data/skins.js" defer></script>
-  <script src="./data/inspect-skins.js" defer></script>
   <script src="./crafts.js" defer></script>
-  <script src="./inspect-link.js" defer></script>
+  <script src="./viewer-math.js" defer></script>
+  <script src="./viewer-model.js" defer></script>
+  <script src="./viewer-renderer.js" defer></script>
+  <script src="./viewer-demo.js" defer></script>
   <script src="./viewer.js" defer></script>
 </head>
 <body>
@@ -29,42 +31,67 @@
   </header>
 
   <main class="shell viewer-page">
-    <div class="viewer-heading">
-      <div>
-        <h1>3D-просмотр</h1>
-        <p id="viewer-item" class="viewer-item"></p>
-      </div>
-      <div class="viewer-actions">
-        <button class="outline-button" type="button" id="viewer-copy" disabled>Копировать ссылку осмотра</button>
-        <button class="outline-button" type="button" id="viewer-fullscreen" hidden>На весь экран</button>
-      </div>
-    </div>
-
-    <div class="viewer-stage" id="viewer-stage">
-      <iframe id="viewer-frame" title="Интерактивная 3D-студия скинов CS2" allow="fullscreen; clipboard-write" allowfullscreen hidden></iframe>
-      <p class="viewer-placeholder" id="viewer-placeholder">Загружаем 3D-студию…</p>
-      <noscript><p class="viewer-placeholder">Включи JavaScript, чтобы открыть 3D-студию.</p></noscript>
-    </div>
-    <div class="viewer-meta">
-      <p role="status" id="viewer-status"></p>
-      <a id="viewer-external" href="https://reskins.gg/ru/" target="_blank" rel="noopener noreferrer">Открыть отдельно ↗</a>
-    </div>
-
-    <details class="viewer-import">
-      <summary>Открыть предмет по ссылке осмотра CS2</summary>
-      <form id="viewer-import-form">
-        <label for="viewer-inspect-input">Ссылка из CS2 или HEX-код осмотра</label>
-        <div class="viewer-import-fields">
-          <input id="viewer-inspect-input" type="text" maxlength="4096" autocomplete="off" spellcheck="false" placeholder="steam://rungame/730/…" required>
-          <button class="primary-button" type="submit">Открыть в 3D</button>
+    <h1>3D-просмотр</h1>
+    <p class="viewer-context" id="viewer-context" hidden></p>
+    <div class="viewer-layout">
+      <section class="viewer-stage" id="viewer-stage" aria-label="Просмотр модели">
+        <div class="viewer-viewport" id="viewer-viewport" data-environment="studio">
+          <canvas id="viewer-canvas" tabindex="0" aria-label="Интерактивная 3D-модель" aria-describedby="viewer-help"></canvas>
+          <p class="viewer-canvas-message" id="viewer-canvas-message" hidden></p>
+          <noscript><p class="viewer-canvas-message">Включи JavaScript, чтобы посмотреть модель.</p></noscript>
         </div>
-      </form>
-    </details>
+        <div class="viewer-toolbar" id="viewer-toolbar" hidden>
+          <div class="viewer-views" role="group" aria-label="Ракурс модели">
+            <button type="button" data-view="reset">Сбросить</button>
+            <button type="button" data-view="front">Спереди</button>
+            <button type="button" data-view="back">Сзади</button>
+            <button type="button" data-view="top">Сверху</button>
+          </div>
+          <div class="viewer-views" role="group" aria-label="Снимок и полноэкранный режим">
+            <button type="button" id="viewer-capture">Скачать PNG</button>
+            <button type="button" id="viewer-fullscreen" hidden>На весь экран</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="viewer-sidebar" aria-label="Настройки просмотрщика">
+        <section class="viewer-panel" aria-labelledby="viewer-model-heading">
+          <h2 id="viewer-model-heading">Модель</h2>
+          <p class="viewer-model-name" id="viewer-model-name">Демо StickerFit</p>
+          <p class="viewer-model-caption" id="viewer-model-caption"></p>
+          <div class="viewer-drop" id="viewer-drop">
+            <button type="button" class="primary-button" id="viewer-pick">Выбрать GLB</button>
+            <input type="file" id="viewer-file" accept=".glb,model/gltf-binary" hidden>
+            <span>Или перетащи файл сюда</span>
+          </div>
+          <label class="viewer-check"><input id="viewer-remember" type="checkbox" checked> Запомнить модель в этом браузере</label>
+          <button type="button" class="quiet-button viewer-remove" id="viewer-remove" hidden>Вернуться к демо</button>
+          <p class="viewer-status" id="viewer-status" role="status"></p>
+        </section>
+
+        <section class="viewer-panel" id="viewer-settings" aria-labelledby="viewer-scene-heading" hidden>
+          <h2 id="viewer-scene-heading">Сцена</h2>
+          <div class="viewer-environments" role="group" aria-label="Фон сцены">
+            <button type="button" data-environment="studio" aria-pressed="true">Студия</button>
+            <button type="button" data-environment="slate" aria-pressed="false">Сланец</button>
+            <button type="button" data-environment="neutral" aria-pressed="false">Нейтральный</button>
+          </div>
+          <label class="viewer-slider" for="viewer-light">Поворот света
+            <input type="range" id="viewer-light" min="0" max="360" value="32">
+          </label>
+          <div class="viewer-switches">
+            <label class="viewer-check"><input type="checkbox" id="viewer-grid" checked> Сетка</label>
+            <label class="viewer-check"><input type="checkbox" id="viewer-spin"> Автовращение</label>
+          </div>
+        </section>
+      </aside>
+    </div>
+    <p class="viewer-help" id="viewer-help">Перетаскивание вращает модель, колесо и щипок меняют масштаб. Для сдвига удерживай Shift или используй два пальца. Стрелки и +/− работают, когда модель в фокусе.</p>
   </main>
 
   <footer class="shell footer">
     <span>StickerFit</span>
-    <span>3D-модели и рендеринг <a href="https://reskins.gg/ru/">reskins.gg</a></span>
+    <a href="./skins.html">К каталогу скинов</a>
   </footer>
 </body>
 </html>
